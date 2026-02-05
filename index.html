@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1e1b4b">
+    <meta name="description" content="多功能工具箱 - 计算器、单位转换、计时器">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="工具箱PRO">
+    <link rel="manifest" href="manifest.json">
+    <title>工具箱 PRO</title>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap');
+        
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            overscroll-behavior: none;
+            overflow-x: hidden;
+            background: linear-gradient(135deg, #1e1b4b 0%, #581c87 50%, #1e1b4b 100%);
+            color: white;
+            min-height: 100vh;
+        }
+        
+        .display-font {
+            font-family: 'Orbitron', monospace;
+        }
+        
+        .calc-button {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            border: none;
+            cursor: pointer;
+            color: white;
+        }
+        
+        .calc-button::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        
+        .calc-button:active::before {
+            width: 300px;
+            height: 300px;
+        }
+        
+        .calc-button:active {
+            transform: scale(0.95);
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+        
+        .neon-text {
+            text-shadow: 0 0 10px rgba(168, 85, 247, 0.8),
+                         0 0 20px rgba(168, 85, 247, 0.5),
+                         0 0 30px rgba(168, 85, 247, 0.3);
+        }
+        
+        .slide-up {
+            animation: slide-up 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        @keyframes slide-up {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+
+        .timer-progress {
+            transition: stroke-dashoffset 1s linear;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        select, input {
+            font-family: 'Rajdhani', sans-serif;
+        }
+
+        button:focus {
+            outline: none;
+        }
+
+        .container {
+            max-width: 100%;
+            padding: 0;
+        }
+
+        .header {
+            padding: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .header-content {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .header-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .menu-button {
+            padding: 0.5rem;
+            background: transparent;
+            border: none;
+            color: white;
+            cursor: pointer;
+            border-radius: 0.5rem;
+            transition: background 0.2s;
+        }
+
+        .menu-button:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .tabs {
+            padding: 0 0.5rem;
+            position: relative;
+        }
+
+        .tabs-container {
+            display: flex;
+            gap: 0.25rem;
+            overflow-x: auto;
+            padding-bottom: 0.5rem;
+        }
+
+        .tabs-container::-webkit-scrollbar {
+            display: none;
+        }
+
+        .tab-button {
+            flex: 1;
+            min-width: 80px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.75rem 0.5rem;
+            background: transparent;
+            border: none;
+            border-radius: 0.5rem 0.5rem 0 0;
+            color: #9ca3af;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .tab-button.active {
+            background: linear-gradient(to bottom, rgba(168, 85, 247, 0.2), transparent);
+            color: #d8b4fe;
+        }
+
+        .tab-button:hover {
+            color: white;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .tab-button svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .tab-button span {
+            font-size: 0.75rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .content {
+            padding: 1rem;
+            padding-bottom: 5rem;
+        }
+
+        .content-inner {
+            max-width: 28rem;
+            margin: 0 auto;
+        }
+
+        .calc-display {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .calc-memory {
+            text-align: right;
+            font-size: 0.875rem;
+            color: #9ca3af;
+            height: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .calc-result {
+            text-align: right;
+            font-size: 3rem;
+            font-weight: bold;
+            word-break: break-all;
+        }
+
+        .calc-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.75rem;
+            padding: 1rem;
+        }
+
+        .calc-btn {
+            padding: 1.25rem;
+            font-size: 1.25rem;
+            font-weight: bold;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .calc-btn.zero {
+            grid-column: span 2;
+        }
+
+        .calc-btn.clear {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+        }
+
+        .calc-btn.function {
+            background: linear-gradient(135deg, #4b5563, #374151);
+        }
+
+        .calc-btn.operator {
+            background: linear-gradient(135deg, #a855f7, #9333ea);
+        }
+
+        .calc-btn.number {
+            background: linear-gradient(135deg, #475569, #334155);
+        }
+
+        .calc-btn.equals {
+            background: linear-gradient(135deg, #ec4899, #db2777);
+        }
+
+        .form-section {
+            margin-bottom: 1rem;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: #d1d5db;
+        }
+
+        .form-input {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(168, 85, 247, 0.3);
+            border-radius: 0.5rem;
+            padding: 0.75rem 1rem;
+            font-size: 1.125rem;
+            color: white;
+            transition: border 0.2s;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #a855f7;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+        }
+
+        .form-select {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(168, 85, 247, 0.3);
+            border-radius: 0.5rem;
+            padding: 0.75rem 1rem;
+            color: white;
+            transition: border 0.2s;
+        }
+
+        .form-select:focus {
+            outline: none;
+            border-color: #a855f7;
+        }
+
+        .result-box {
+            background: linear-gradient(135deg, rgba(168, 85, 247, 0.2), rgba(236, 72, 153, 0.2));
+            border: 1px solid rgba(168, 85, 247, 0.5);
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+        }
+
+        .result-label {
+            font-size: 0.875rem;
+            color: #d1d5db;
+            margin-bottom: 0.25rem;
+        }
+
+        .result-value {
+            font-size: 2.25rem;
+            font-weight: bold;
+        }
+
+        .timer-circle {
+            position: relative;
+            width: 16rem;
+            height: 16rem;
+            margin: 0 auto 2rem;
+        }
+
+        .timer-svg {
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+        }
+
+        .timer-center {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .timer-time {
+            font-size: 3.75rem;
+            font-weight: bold;
+        }
+
+        .timer-status {
+            font-size: 0.875rem;
+            color: #9ca3af;
+            margin-top: 0.5rem;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 1rem;
+            font-weight: bold;
+            font-size: 1.125rem;
+            border: none;
+            border-radius: 0.75rem;
+            cursor: pointer;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            transition: all 0.2s;
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-green {
+            background: linear-gradient(to right, #10b981, #059669);
+            color: white;
+        }
+
+        .btn-yellow {
+            background: linear-gradient(to right, #eab308, #ca8a04);
+            color: white;
+        }
+
+        .btn-red {
+            background: linear-gradient(to right, #ef4444, #dc2626);
+            color: white;
+        }
+
+        .preset-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .preset-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(168, 85, 247, 0.3);
+            padding: 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+            border-radius: 0.5rem;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .preset-btn:active {
+            transform: scale(0.95);
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .history-title {
+            font-size: 1.25rem;
+            font-weight: bold;
+        }
+
+        .clear-btn {
+            font-size: 0.875rem;
+            color: #f87171;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .history-empty {
+            text-align: center;
+            padding: 3rem 0;
+            color: #9ca3af;
+        }
+
+        .history-empty svg {
+            width: 48px;
+            height: 48px;
+            margin: 0 auto 1rem;
+            opacity: 0.5;
+        }
+
+        .history-list {
+            max-height: calc(100vh - 300px);
+            overflow-y: auto;
+        }
+
+        .history-item {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(168, 85, 247, 0.2);
+            border-radius: 0.5rem;
+            padding: 1rem;
+            margin-bottom: 0.5rem;
+            transition: border 0.2s;
+        }
+
+        .history-item:hover {
+            border-color: rgba(168, 85, 247, 0.4);
+        }
+
+        .history-text {
+            font-size: 1.125rem;
+        }
+
+        .install-prompt {
+            position: fixed;
+            bottom: 1rem;
+            left: 1rem;
+            right: 1rem;
+            max-width: 28rem;
+            margin: 0 auto;
+            padding: 1rem;
+            font-size: 0.875rem;
+            border-radius: 0.75rem;
+            z-index: 1000;
+        }
+
+        .install-title {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .install-text {
+            color: #d1d5db;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="glass-card header">
+            <div class="header-content">
+                <h1 class="header-title display-font neon-text">工具箱 PRO</h1>
+            </div>
+            
+            <!-- Tabs -->
+            <div class="tabs">
+                <div class="tabs-container">
+                    <button class="tab-button active" data-tab="calculator">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                        </svg>
+                        <span>计算器</span>
+                    </button>
+                    <button class="tab-button" data-tab="converter">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"></path>
+                        </svg>
+                        <span>单位转换</span>
+                    </button>
+                    <button class="tab-button" data-tab="timer">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <span>计时器</span>
+                    </button>
+                    <button class="tab-button" data-tab="history">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <span>历史记录</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Content -->
+        <div class="content">
+            <!-- Calculator Tab -->
+            <div id="calculator-tab" class="content-inner slide-up">
+                <div class="glass-card" style="border-radius: 1rem; margin-bottom: 1rem;">
+                    <div class="calc-display">
+                        <div class="calc-memory display-font" id="calc-memory"></div>
+                        <div class="calc-result display-font neon-text" id="calc-display">0</div>
+                    </div>
+                </div>
+
+                <div class="glass-card" style="border-radius: 1rem;">
+                    <div class="calc-grid">
+                        <button class="calc-button calc-btn clear" data-action="clear">AC</button>
+                        <button class="calc-button calc-btn function" data-action="toggle-sign">+/-</button>
+                        <button class="calc-button calc-btn function" data-action="percent">%</button>
+                        <button class="calc-button calc-btn operator" data-action="divide">÷</button>
+                        
+                        <button class="calc-button calc-btn number" data-action="number" data-value="7">7</button>
+                        <button class="calc-button calc-btn number" data-action="number" data-value="8">8</button>
+                        <button class="calc-button calc-btn number" data-action="number" data-value="9">9</button>
+                        <button class="calc-button calc-btn operator" data-action="multiply">×</button>
+                        
+                        <button class="calc-button calc-btn number" data-action="number" data-value="4">4</button>
+                        <button class="calc-button calc-btn number" data-action="number" data-value="5">5</button>
+                        <button class="calc-button calc-btn number" data-action="number" data-value="6">6</button>
+                        <button class="calc-button calc-btn operator" data-action="subtract">−</button>
+                        
+                        <button class="calc-button calc-btn number" data-action="number" data-value="1">1</button>
+                        <button class="calc-button calc-btn number" data-action="number" data-value="2">2</button>
+                        <button class="calc-button calc-btn number" data-action="number" data-value="3">3</button>
+                        <button class="calc-button calc-btn operator" data-action="add">+</button>
+                        
+                        <button class="calc-button calc-btn number zero" data-action="number" data-value="0">0</button>
+                        <button class="calc-button calc-btn number" data-action="decimal">.</button>
+                        <button class="calc-button calc-btn equals" data-action="equals">=</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Converter Tab -->
+            <div id="converter-tab" class="content-inner slide-up hidden">
+                <div class="glass-card" style="border-radius: 1rem; padding: 1.5rem;">
+                    <h2 class="history-title display-font" style="color: #d8b4fe; margin-bottom: 1rem;">单位转换器</h2>
+                    
+                    <div class="form-section">
+                        <label class="form-label">输入值</label>
+                        <input type="number" id="convert-value" class="form-input display-font" placeholder="输入数值">
+                    </div>
+
+                    <div class="form-grid form-section">
+                        <div>
+                            <label class="form-label">从</label>
+                            <select id="convert-from" class="form-select">
+                                <optgroup label="长度">
+                                    <option value="meter">米 (m)</option>
+                                    <option value="kilometer">千米 (km)</option>
+                                    <option value="feet">英尺 (ft)</option>
+                                    <option value="inch">英寸 (in)</option>
+                                    <option value="mile">英里 (mi)</option>
+                                </optgroup>
+                                <optgroup label="重量">
+                                    <option value="kilogram">千克 (kg)</option>
+                                    <option value="gram">克 (g)</option>
+                                    <option value="pound">磅 (lb)</option>
+                                    <option value="ounce">盎司 (oz)</option>
+                                </optgroup>
+                                <optgroup label="温度">
+                                    <option value="celsius">摄氏度 (°C)</option>
+                                    <option value="fahrenheit">华氏度 (°F)</option>
+                                    <option value="kelvin">开尔文 (K)</option>
+                                </optgroup>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="form-label">到</label>
+                            <select id="convert-to" class="form-select">
+                                <optgroup label="长度">
+                                    <option value="meter">米 (m)</option>
+                                    <option value="kilometer">千米 (km)</option>
+                                    <option value="feet" selected>英尺 (ft)</option>
+                                    <option value="inch">英寸 (in)</option>
+                                    <option value="mile">英里 (mi)</option>
+                                </optgroup>
+                                <optgroup label="重量">
+                                    <option value="kilogram">千克 (kg)</option>
+                                    <option value="gram">克 (g)</option>
+                                    <option value="pound">磅 (lb)</option>
+                                    <option value="ounce">盎司 (oz)</option>
+                                </optgroup>
+                                <optgroup label="温度">
+                                    <option value="celsius">摄氏度 (°C)</option>
+                                    <option value="fahrenheit">华氏度 (°F)</option>
+                                    <option value="kelvin">开尔文 (K)</option>
+                                </optgroup>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="convert-result-box" class="result-box hidden">
+                        <div class="result-label">转换结果</div>
+                        <div class="result-value display-font neon-text" id="convert-result"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Timer Tab -->
+            <div id="timer-tab" class="content-inner slide-up hidden">
+                <div class="glass-card" style="border-radius: 1rem; padding: 1.5rem;">
+                    <h2 class="history-title display-font" style="color: #d8b4fe; margin-bottom: 1.5rem;">倒计时器</h2>
+                    
+                    <div class="timer-circle">
+                        <svg class="timer-svg" viewBox="0 0 256 256">
+                            <circle cx="128" cy="128" r="120" stroke="rgba(168, 85, 247, 0.2)" stroke-width="8" fill="none"/>
+                            <circle id="timer-progress" cx="128" cy="128" r="120" stroke="url(#gradient)" stroke-width="8" fill="none" stroke-linecap="round" class="timer-progress"/>
+                            <defs>
+                                <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#a855f7"/>
+                                    <stop offset="100%" stop-color="#ec4899"/>
+                                </linearGradient>
+                            </defs>
+                        </svg>
+                        <div class="timer-center">
+                            <div>
+                                <div class="timer-time display-font neon-text" id="timer-display">05:00</div>
+                                <div class="timer-status" id="timer-status">已暂停</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="timer-inputs" class="form-grid form-section">
+                        <div>
+                            <label class="form-label">分钟</label>
+                            <input type="number" id="timer-minutes" class="form-input display-font" value="5" min="0" max="59" style="text-align: center; font-size: 1.5rem;">
+                        </div>
+                        <div>
+                            <label class="form-label">秒钟</label>
+                            <input type="number" id="timer-seconds" class="form-input display-font" value="0" min="0" max="59" style="text-align: center; font-size: 1.5rem;">
+                        </div>
+                    </div>
+
+                    <div class="button-group form-section">
+                        <button id="timer-start" class="btn btn-green">开始</button>
+                        <button id="timer-pause" class="btn btn-yellow hidden">暂停</button>
+                        <button id="timer-reset" class="btn btn-red">重置</button>
+                    </div>
+
+                    <div class="preset-grid">
+                        <button class="preset-btn" data-minutes="1">1 分钟</button>
+                        <button class="preset-btn" data-minutes="3">3 分钟</button>
+                        <button class="preset-btn" data-minutes="5">5 分钟</button>
+                        <button class="preset-btn" data-minutes="10">10 分钟</button>
+                        <button class="preset-btn" data-minutes="15">15 分钟</button>
+                        <button class="preset-btn" data-minutes="30">30 分钟</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- History Tab -->
+            <div id="history-tab" class="content-inner slide-up hidden">
+                <div class="glass-card" style="border-radius: 1rem; padding: 1.5rem;">
+                    <div class="history-header">
+                        <h2 class="history-title display-font" style="color: #d8b4fe;">计算历史</h2>
+                        <button id="clear-history" class="clear-btn">清空</button>
+                    </div>
+
+                    <div id="history-empty" class="history-empty">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <p>暂无计算历史</p>
+                    </div>
+
+                    <div id="history-list" class="history-list"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Install Prompt -->
+        <div class="glass-card install-prompt">
+            <p class="install-title">💡 提示</p>
+            <p class="install-text">在浏览器菜单中选择"添加到主屏幕"以将此应用安装到你的设备上,支持离线使用!</p>
+        </div>
+    </div>
+
+    <script>
+        // Calculator Logic
+        let display = '0';
+        let memory = '';
+        let operation = null;
+        let newNumber = true;
+        let history = JSON.parse(localStorage.getItem('calculator-history') || '[]');
+
+        // Tab Management
+        const tabs = document.querySelectorAll('.tab-button');
+        const tabContents = {
+            'calculator': document.getElementById('calculator-tab'),
+            'converter': document.getElementById('converter-tab'),
+            'timer': document.getElementById('timer-tab'),
+            'history': document.getElementById('history-tab')
+        };
+
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                const tabName = tab.dataset.tab;
+                
+                tabs.forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                
+                Object.values(tabContents).forEach(content => content.classList.add('hidden'));
+                tabContents[tabName].classList.remove('hidden');
+                
+                if (tabName === 'history') {
+                    renderHistory();
+                }
+            });
+        });
+
+        // Calculator
+        function updateDisplay() {
+            document.getElementById('calc-display').textContent = display;
+            document.getElementById('calc-memory').textContent = memory && operation ? `${memory} ${operation}` : '';
+        }
+
+        function handleNumber(num) {
+            if (newNumber) {
+                display = num;
+                newNumber = false;
+            } else {
+                display = display === '0' ? num : display + num;
+            }
+            updateDisplay();
+        }
+
+        function handleOperation(op) {
+            const current = parseFloat(display);
+            
+            if (memory && operation) {
+                const prev = parseFloat(memory);
+                let result;
+                
+                switch (operation) {
+                    case '+': result = prev + current; break;
+                    case '-': result = prev - current; break;
+                    case '×': result = prev * current; break;
+                    case '÷': result = prev / current; break;
+                    default: result = current;
+                }
+                
+                const historyEntry = `${prev} ${operation} ${current} = ${result}`;
+                history.unshift(historyEntry);
+                history = history.slice(0, 20);
+                localStorage.setItem('calculator-history', JSON.stringify(history));
+                
+                display = String(result);
+                memory = String(result);
+            } else {
+                memory = display;
+            }
+            
+            operation = op;
+            newNumber = true;
+            updateDisplay();
+        }
+
+        function handleEquals() {
+            if (memory && operation) {
+                const prev = parseFloat(memory);
+                const current = parseFloat(display);
+                let result;
+                
+                switch (operation) {
+                    case '+': result = prev + current; break;
+                    case '-': result = prev - current; break;
+                    case '×': result = prev * current; break;
+                    case '÷': result = prev / current; break;
+                    default: result = current;
+                }
+                
+                const historyEntry = `${prev} ${operation} ${current} = ${result}`;
+                history.unshift(historyEntry);
+                history = history.slice(0, 20);
+                localStorage.setItem('calculator-history', JSON.stringify(history));
+                
+                display = String(result);
+                memory = '';
+                operation = null;
+                newNumber = true;
+                updateDisplay();
+            }
+        }
+
+        function handleClear() {
+            display = '0';
+            memory = '';
+            operation = null;
+            newNumber = true;
+            updateDisplay();
+        }
+
+        function handleDecimal() {
+            if (!display.includes('.')) {
+                display = display + '.';
+                newNumber = false;
+                updateDisplay();
+            }
+        }
+
+        function handlePercent() {
+            const num = parseFloat(display);
+            display = String(num / 100);
+            updateDisplay();
+        }
+
+        function handleToggleSign() {
+            const num = parseFloat(display);
+            display = String(-num);
+            updateDisplay();
+        }
+
+        document.querySelectorAll('[data-action]').forEach(button => {
+            button.addEventListener('click', () => {
+                const action = button.dataset.action;
+                const value = button.dataset.value;
+                
+                switch (action) {
+                    case 'number': handleNumber(value); break;
+                    case 'add': handleOperation('+'); break;
+                    case 'subtract': handleOperation('-'); break;
+                    case 'multiply': handleOperation('×'); break;
+                    case 'divide': handleOperation('÷'); break;
+                    case 'equals': handleEquals(); break;
+                    case 'clear': handleClear(); break;
+                    case 'decimal': handleDecimal(); break;
+                    case 'percent': handlePercent(); break;
+                    case 'toggle-sign': handleToggleSign(); break;
+                }
+            });
+        });
+
+        // Converter
+        const conversionRates = {
+            meter: { meter: 1, feet: 3.28084, inch: 39.3701, kilometer: 0.001, mile: 0.000621371 },
+            feet: { meter: 0.3048, feet: 1, inch: 12, kilometer: 0.0003048, mile: 0.000189394 },
+            inch: { meter: 0.0254, feet: 0.0833333, inch: 1, kilometer: 0.0000254, mile: 0.000015783 },
+            kilometer: { meter: 1000, feet: 3280.84, inch: 39370.1, kilometer: 1, mile: 0.621371 },
+            mile: { meter: 1609.34, feet: 5280, inch: 63360, kilometer: 1.60934, mile: 1 },
+            kilogram: { kilogram: 1, pound: 2.20462, ounce: 35.274, gram: 1000 },
+            pound: { kilogram: 0.453592, pound: 1, ounce: 16, gram: 453.592 },
+            ounce: { kilogram: 0.0283495, pound: 0.0625, ounce: 1, gram: 28.3495 },
+            gram: { kilogram: 0.001, pound: 0.00220462, ounce: 0.035274, gram: 1 }
+        };
+
+        function convertUnits() {
+            const value = parseFloat(document.getElementById('convert-value').value);
+            const from = document.getElementById('convert-from').value;
+            const to = document.getElementById('convert-to').value;
+            const resultBox = document.getElementById('convert-result-box');
+            const resultDisplay = document.getElementById('convert-result');
+            
+            if (!value || isNaN(value)) {
+                resultBox.classList.add('hidden');
+                return;
+            }
+
+            let result;
+            
+            if (['celsius', 'fahrenheit', 'kelvin'].includes(from)) {
+                if (from === 'celsius') {
+                    if (to === 'fahrenheit') result = (value * 9/5) + 32;
+                    else if (to === 'kelvin') result = value + 273.15;
+                    else result = value;
+                } else if (from === 'fahrenheit') {
+                    if (to === 'celsius') result = (value - 32) * 5/9;
+                    else if (to === 'kelvin') result = (value - 32) * 5/9 + 273.15;
+                    else result = value;
+                } else if (from === 'kelvin') {
+                    if (to === 'celsius') result = value - 273.15;
+                    else if (to === 'fahrenheit') result = (value - 273.15) * 9/5 + 32;
+                    else result = value;
+                }
+                resultDisplay.textContent = result.toFixed(2);
+            } else if (conversionRates[from] && conversionRates[from][to]) {
+                result = value * conversionRates[from][to];
+                resultDisplay.textContent = result.toFixed(4);
+            } else {
+                resultDisplay.textContent = '无法转换';
+            }
+            
+            resultBox.classList.remove('hidden');
+        }
+
+        document.getElementById('convert-value').addEventListener('input', convertUnits);
+        document.getElementById('convert-from').addEventListener('change', convertUnits);
+        document.getElementById('convert-to').addEventListener('change', convertUnits);
+
+        // Timer
+        let timerInterval;
+        let timerTotal = 300;
+        let timerRunning = false;
+        const circumference = 2 * Math.PI * 120;
+
+        function updateTimer() {
+            const mins = Math.floor(timerTotal / 60);
+            const secs = timerTotal % 60;
+            document.getElementById('timer-display').textContent = 
+                `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            
+            const minutes = parseInt(document.getElementById('timer-minutes').value) || 0;
+            const seconds = parseInt(document.getElementById('timer-seconds').value) || 0;
+            const total = minutes * 60 + seconds;
+            const progress = total > 0 ? timerTotal / total : 0;
+            const offset = circumference * (1 - progress);
+            
+            document.getElementById('timer-progress').style.strokeDasharray = circumference;
+            document.getElementById('timer-progress').style.strokeDashoffset = offset;
+            
+            document.getElementById('timer-status').textContent = timerRunning ? '运行中' : '已暂停';
+        }
+
+        function startTimer() {
+            if (!timerRunning) {
+                const minutes = parseInt(document.getElementById('timer-minutes').value) || 0;
+                const seconds = parseInt(document.getElementById('timer-seconds').value) || 0;
+                
+                if (timerTotal === minutes * 60 + seconds) {
+                    timerTotal = minutes * 60 + seconds;
+                }
+                
+                if (timerTotal <= 0) return;
+                
+                timerRunning = true;
+                document.getElementById('timer-start').classList.add('hidden');
+                document.getElementById('timer-pause').classList.remove('hidden');
+                document.getElementById('timer-inputs').classList.add('hidden');
+                
+                timerInterval = setInterval(() => {
+                    timerTotal--;
+                    updateTimer();
+                    
+                    if (timerTotal <= 0) {
+                        pauseTimer();
+                        playBeep();
+                    }
+                }, 1000);
+            }
+        }
+
+        function pauseTimer() {
+            timerRunning = false;
+            clearInterval(timerInterval);
+            document.getElementById('timer-start').classList.remove('hidden');
+            document.getElementById('timer-pause').classList.add('hidden');
+            updateTimer();
+        }
+
+        function resetTimer() {
+            pauseTimer();
+            const minutes = parseInt(document.getElementById('timer-minutes').value) || 0;
+            const seconds = parseInt(document.getElementById('timer-seconds').value) || 0;
+            timerTotal = minutes * 60 + seconds;
+            document.getElementById('timer-inputs').classList.remove('hidden');
+            updateTimer();
+        }
+
+        function playBeep() {
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.value = 800;
+                oscillator.type = 'sine';
+                
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.5);
+            } catch (e) {
+                console.log('Audio not supported');
+            }
+        }
+
+        document.getElementById('timer-start').addEventListener('click', startTimer);
+        document.getElementById('timer-pause').addEventListener('click', pauseTimer);
+        document.getElementById('timer-reset').addEventListener('click', resetTimer);
+
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const minutes = parseInt(btn.dataset.minutes);
+                document.getElementById('timer-minutes').value = minutes;
+                document.getElementById('timer-seconds').value = 0;
+                timerTotal = minutes * 60;
+                timerRunning = false;
+                document.getElementById('timer-inputs').classList.remove('hidden');
+                updateTimer();
+            });
+        });
+
+        // History
+        function renderHistory() {
+            const historyList = document.getElementById('history-list');
+            const historyEmpty = document.getElementById('history-empty');
+            const clearBtn = document.getElementById('clear-history');
+            
+            if (history.length === 0) {
+                historyEmpty.classList.remove('hidden');
+                historyList.innerHTML = '';
+                clearBtn.style.display = 'none';
+            } else {
+                historyEmpty.classList.add('hidden');
+                clearBtn.style.display = 'block';
+                historyList.innerHTML = history.map(entry => 
+                    `<div class="history-item">
+                        <div class="history-text display-font">${entry}</div>
+                    </div>`
+                ).join('');
+            }
+        }
+
+        document.getElementById('clear-history').addEventListener('click', () => {
+            history = [];
+            localStorage.removeItem('calculator-history');
+            renderHistory();
+        });
+
+        // Initialize
+        updateDisplay();
+        updateTimer();
+        
+        // Service Worker for offline support
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').catch(() => {
+                console.log('Service Worker registration failed');
+            });
+        }
+    </script>
+</body>
+</html>
